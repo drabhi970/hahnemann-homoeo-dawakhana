@@ -99,6 +99,8 @@ try{
  await putRaw(await encrypt(p));
  await refresh();
  resetForm();
+ document.getElementById('symptomList').innerHTML='';
+(p.symptoms||[]).forEach(s=>addSymptom(s));
  openView('records');
  msg.textContent='Record encrypted and saved on this device.';
 }catch(err){
@@ -108,6 +110,7 @@ try{
 }
 };
 function resetForm(){document.getElementById('patientForm').reset();document.getElementById('editId').value='';pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML='';document.getElementById('reportPreview').textContent=''}
+document.getElementById('symptomList').innerHTML='';
 function addSymptom(data={}) {
  const box=document.createElement('div');
  box.className='card symptom-entry';
@@ -156,6 +159,10 @@ let d=document.getElementById('detail');d.classList.remove('hidden');
 d.innerHTML=`<h2>${esc(p.name)} <span class="pill">${esc(p.id)}</span></h2>
 ${p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:''}
 ${keys.map(k=>`<p><b>${esc(k)}</b><br>${esc(p[k]||'—').replace(/\n/g,'<br>')}</p>`).join('')}
+<h3>Homoeopathic Symptoms / होम्योपैथिक लक्षण</h3>
+${(p.symptoms||[]).map((s,i)=>`
+DIL1
+`).join('')||'DIL2'}
 <h3>Medical reports</h3>${(p.reports||[]).map((r,i)=>`<div class="report"><span>${esc(r.name)}</span><button onclick="openReport('${p.id}',${i})">Open</button></div>`).join('')||'<p class="muted">No reports attached.</p>'}
 <h3>Visit history</h3>${(p.visits||[]).map(v=>`<div class="visit"><b>${esc(v.date)}</b><p>${esc(v.notes)}</p><p><b>Prescription:</b> ${esc(v.medicine||'—')}</p><p><b>Next follow-up:</b> ${esc(v.followup||'—')}</p></div>`).join('')||'<p class="muted">No visits recorded yet.</p>'}
 <h3>Add follow-up visit</h3><label>Visit date</label><input id="visitDate" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Progress / observations</label><textarea id="visitNotes"></textarea><label>Prescription for this visit</label><textarea id="visitMedicine"></textarea><label>Next follow-up</label><input id="visitFollow" type="date">
