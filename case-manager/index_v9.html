@@ -160,9 +160,7 @@ d.innerHTML=`<h2>${esc(p.name)} <span class="pill">${esc(p.id)}</span></h2>
 ${p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:''}
 ${keys.map(k=>`<p><b>${esc(k)}</b><br>${esc(p[k]||'—').replace(/\n/g,'<br>')}</p>`).join('')}
 <h3>Homoeopathic Symptoms / होम्योपैथिक लक्षण</h3>
-${(p.symptoms||[]).map((s,i)=>`
-DIL1
-`).join('')||'DIL2'}
+${(p.symptoms||[]).map((s,i)=>'<div class="visit"><b>Symptom '+(i+1)+'</b><p>Location: '+esc(s.location)+'</p><p>Sensation: '+esc(s.sensation)+'</p><p>Onset: '+esc(s.onset)+'</p><p>Duration: '+esc(s.duration)+'</p><p>Aggravation: '+esc(s.aggravation)+'</p><p>Amelioration: '+esc(s.amelioration)+'</p><p>Concomitants: '+esc(s.concomitants)+'</p><p>Intensity: '+esc(s.intensity)+'</p><p>Frequency: '+esc(s.frequency)+'</p><p>Characteristic: '+esc(s.characteristic)+'</p></div>').join('')||'<p>No symptoms entered.</p>'}
 <h3>Medical reports</h3>${(p.reports||[]).map((r,i)=>`<div class="report"><span>${esc(r.name)}</span><button onclick="openReport('${p.id}',${i})">Open</button></div>`).join('')||'<p class="muted">No reports attached.</p>'}
 <h3>Visit history</h3>${(p.visits||[]).map(v=>`<div class="visit"><b>${esc(v.date)}</b><p>${esc(v.notes)}</p><p><b>Prescription:</b> ${esc(v.medicine||'—')}</p><p><b>Next follow-up:</b> ${esc(v.followup||'—')}</p></div>`).join('')||'<p class="muted">No visits recorded yet.</p>'}
 <h3>Add follow-up visit</h3><label>Visit date</label><input id="visitDate" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Progress / observations</label><textarea id="visitNotes"></textarea><label>Prescription for this visit</label><textarea id="visitMedicine"></textarea><label>Next follow-up</label><input id="visitFollow" type="date">
@@ -171,7 +169,7 @@ ${(p.symptoms||[]).map((s,i)=>`
 async function addVisit(id){let p=patients.find(x=>x.id===id);p.visits=p.visits||[];let next=document.getElementById('visitFollow').value;p.visits.push({date:document.getElementById('visitDate').value,notes:document.getElementById('visitNotes').value,medicine:document.getElementById('visitMedicine').value,followup:next});p.followup=next;p.updatedAt=Date.now();await putRaw(await encrypt(p));await refresh();showDetail(id);}
 function openReport(id,i){let r=patients.find(p=>p.id===id).reports[i],w=window.open();if(!w){alert('Allow pop-ups to open reports.');return;}w.document.write(`<title>${esc(r.name)}</title><iframe style="border:0;width:100%;height:100vh" src="${r.data}"></iframe>`);}
 function printRx(id,kind){
-let p=patients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to create prescription PDF.');return;}
+lepatients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to create prescription PDF.');return;}
 let detailed=kind==='detailed',date=new Date().toLocaleDateString('en-IN');
 let section=(label,value)=>`<p><b>${label}:</b><br>${esc(value||'—').replace(/\n/g,'<br>')}</p>`;
 let body=detailed?section('Address',p.address)+section('Chief complaint',p.complaint)+section('Case history',p.history)+section('Physical & mental generals',p.generals)+section('Past / family history',p.past)+section('Investigations',p.investigations)+section("Doctor's assessment",p.assessment):'';
