@@ -6,6 +6,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f7f6;color:#18312d;font:15px system-ui}header{background:#155e55;color:white;padding:16px}h1{font-size:19px;margin:0}main{max-width:850px;margin:auto;padding:14px}.card{background:white;border:1px solid #dce8e5;border-radius:13px;padding:15px;margin:12px 0}h2{font-size:18px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tabs button,button{border:0;border-radius:9px;padding:11px 14px;background:#e3eeeb;color:#164d45;font-weight:650}.tabs button.active,.primary{background:#155e55;color:white}.danger{background:#fee8e5;color:#9a2c22}input,select,textarea{width:100%;padding:11px;border:1px solid #cbdad6;border-radius:8px;font:inherit;margin:4px 0 12px}textarea{min-height:72px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{grid-column:1/-1}.muted{font-size:12px;color:#657773}.notice{background:#fff6dc;border:1px solid #ead99d;border-radius:9px;padding:11px;font-size:12px}.hidden{display:none!important}.item{padding:11px;border:1px solid #e0eae7;border-radius:9px;margin:8px 0;display:flex;justify-content:space-between;gap:8px}.item strong{display:block}.pill{font-size:11px;background:#e8f3f0;padding:3px 7px;border-radius:20px}@media(max-width:560px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
  .photo{width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #cbdad6}.visit{border-left:3px solid #155e55;padding:8px 12px;margin:10px 0;background:#f7faf9}.report{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #edf2f0}
+ .voice-btn{display:inline-block;margin:0 0 10px 8px;padding:7px 12px;background:#e8f3f0;color:#155e55;border:1px solid #b7d2cc;border-radius:8px;font-size:13px}.voice-btn:disabled{opacity:.6}.symptom-entry{border-left:4px solid #155e55}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head><body>
 <header><h1>Hahnemann Homoeo Dawakhana</h1><div class="muted" style="color:#d6e9e5">Secure Digital Patient Case Management</div></header><main>
@@ -32,6 +33,7 @@
 <div><label>Patient name / मरीज का नाम *</label><input id="name" required></div><div><label>Age / उम्र</label><input id="age" type="number" min="0" max="125"></div>
 <div><label>Gender / लिंग</label><select id="gender"><option>Not specified</option><option>Male</option><option>Female</option><option>Other</option></select></div><div><label>Mobile / मोबाइल</label><input id="phone" type="tel"></div>
 <div class="full"><label>Address / पता</label><input id="address"></div><div class="full"><label>Chief complaint / मुख्य शिकायत</label><textarea id="complaint"></textarea></div>
+<div class="full"><label>Homoeopathic Symptoms / होम्योपैथिक लक्षण</label><label for="symptomVoiceLang">Voice language / बोलने की भाषा</label><select id="symptomVoiceLang"><option value="hi-IN">Hindi / हिन्दी</option><option value="en-IN">English (India)</option></select><div id="symptomList"></div><button type="button" class="primary" onclick="addSymptom()">+ Add Symptom / लक्षण जोड़ें</button><p class="muted">Tap 🎤 Speak beside a field and dictate one symptom at a time. / माइक्रोफोन दबाकर बोलें।</p></div>
 <div class="full"><label>Detailed case history / विस्तृत केस हिस्ट्री</label><textarea id="history" placeholder="Duration, location, sensation, modalities, associated symptoms..."></textarea></div>
 <div class="full"><label>Physical & mental generals / शारीरिक एवं मानसिक लक्षण</label><textarea id="generals" placeholder="Appetite, thirst, sleep, thermal preference, mood..."></textarea></div>
 <div class="full"><label>Past & family history / पुरानी एवं पारिवारिक हिस्ट्री</label><textarea id="past"></textarea></div><div class="full"><label>Investigations / जांच रिपोर्ट</label><textarea id="investigations"></textarea></div>
@@ -99,8 +101,6 @@ try{
  await putRaw(await encrypt(p));
  await refresh();
  resetForm();
- document.getElementById('symptomList').innerHTML='';
-(p.symptoms||[]).forEach(s=>addSymptom(s));
  openView('records');
  msg.textContent='Record encrypted and saved on this device.';
 }catch(err){
@@ -109,12 +109,22 @@ try{
  alert('Patient record could not be saved. '+(err?.message||'Please try a smaller attachment.'));
 }
 };
-function resetForm(){document.getElementById('patientForm').reset();document.getElementById('editId').value='';pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML='';document.getElementById('reportPreview').textContent=''}
-document.getElementById('symptomList').innerHTML='';
+function resetForm(){document.getElementById('patientForm').reset();document.getElementById('editId').value='';pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML='';document.getElementById('reportPreview').textContent='';document.getElementById('symptomList').innerHTML='';}
+function startSymptomVoice(button){
+ const field=button.previousElementSibling;
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){alert('Voice typing is not supported in this browser. Please use Google Chrome on HTTPS.');return;}
+ const recognition=new Speech();
+ recognition.lang=document.getElementById('symptomVoiceLang')?.value||'hi-IN';
+ recognition.interimResults=false;recognition.maxAlternatives=1;
+ button.disabled=true;button.textContent='Listening…';
+ recognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||'';field.value=(field.value?field.value+' ':'')+spoken;field.dispatchEvent(new Event('input',{bubbles:true}));};
+ recognition.onerror=e=>{if(e.error!=='no-speech')alert('Microphone error: '+(e.error||'Check microphone permission.'));};
+ recognition.onend=()=>{button.disabled=false;button.textContent='🎤 Speak';};
+ try{recognition.start();}catch(e){button.disabled=false;button.textContent='🎤 Speak';alert('Could not start microphone. Please try again.');}
+}
 function addSymptom(data={}) {
- const box=document.createElement('div');
- box.className='card symptom-entry';
- box.style.marginTop='10px';
+ const box=document.createElement('div');box.className='card symptom-entry';box.style.marginTop='10px';
  box.innerHTML=`
  <label>Location / स्थान</label><input class="sym-location">
  <label>Sensation / अनुभूति</label><input class="sym-sensation">
@@ -123,16 +133,14 @@ function addSymptom(data={}) {
  <label>Aggravation / बढ़ने के कारण</label><input class="sym-aggravation">
  <label>Amelioration / आराम के कारण</label><input class="sym-amelioration">
  <label>Concomitants / साथ के लक्षण</label><textarea class="sym-concomitants"></textarea>
- <label>Intensity / तीव्रता</label>
- <select class="sym-intensity">
- <option value="">Select</option><option>Mild</option><option>Moderate</option><option>Severe</option>
- </select>
+ <label>Intensity / तीव्रता</label><select class="sym-intensity"><option value="">Select</option><option>Mild</option><option>Moderate</option><option>Severe</option></select>
  <label>Frequency / कितनी बार</label><input class="sym-frequency">
  <label>Characteristic symptom / विशेष लक्षण</label><textarea class="sym-characteristic"></textarea>
- <button type="button" onclick="this.parentElement.remove()">Remove / हटाएँ</button>`;
+ <button type="button" class="secondary" onclick="this.parentElement.remove()">Remove / हटाएँ</button>`;
  const fields=['location','sensation','onset','duration','aggravation','amelioration','concomitants','intensity','frequency','characteristic'];
- fields.forEach(k=>{box.querySelector('.sym-'+k).value=data[k]||''});
+ fields.forEach(k=>{box.querySelector('.sym-'+k).value=data[k]||'';});
  document.getElementById('symptomList').appendChild(box);
+ fields.filter(k=>k!=='intensity').forEach(k=>{const field=box.querySelector('.sym-'+k);const mic=document.createElement('button');mic.type='button';mic.className='voice-btn';mic.textContent='🎤 Speak';mic.setAttribute('aria-label','Speak to enter '+k);mic.onclick=()=>startSymptomVoice(mic);field.insertAdjacentElement('afterend',mic);});
 }
 function collectSymptoms(){
  return [...document.querySelectorAll('.symptom-entry')].map(box=>({
@@ -169,15 +177,12 @@ ${(p.symptoms||[]).map((s,i)=>'<div class="visit"><b>Symptom '+(i+1)+'</b><p>Loc
 async function addVisit(id){let p=patients.find(x=>x.id===id);p.visits=p.visits||[];let next=document.getElementById('visitFollow').value;p.visits.push({date:document.getElementById('visitDate').value,notes:document.getElementById('visitNotes').value,medicine:document.getElementById('visitMedicine').value,followup:next});p.followup=next;p.updatedAt=Date.now();await putRaw(await encrypt(p));await refresh();showDetail(id);}
 function openReport(id,i){let r=patients.find(p=>p.id===id).reports[i],w=window.open();if(!w){alert('Allow pop-ups to open reports.');return;}w.document.write(`<title>${esc(r.name)}</title><iframe style="border:0;width:100%;height:100vh" src="${r.data}"></iframe>`);}
 function printRx(id,kind){
-lepatients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to create prescription PDF.');return;}
+let p=patients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to create prescription PDF.');return;}
 let detailed=kind==='detailed',date=new Date().toLocaleDateString('en-IN');
 let section=(label,value)=>`<p><b>${label}:</b><br>${esc(value||'—').replace(/\n/g,'<br>')}</p>`;
 let body=detailed?section('Address',p.address)+section('Chief complaint',p.complaint)+section('Case history',p.history)+section('Physical & mental generals',p.generals)+section('Past / family history',p.past)+section('Investigations',p.investigations)+section("Doctor's assessment",p.assessment):'';
-<div class="full">
-<label>Homoeopathic Symptoms / होम्योपैथिक लक्षण</label>
-<div id="symptomList"></div>
-<button type="button" onclick="addSymptom()">+ Add Symptom / लक्षण जोड़ें</button>
-</div>
+let symptomPrint=(p.symptoms||[]).map((sym,i)=>'<div class="visit"><b>Symptom '+(i+1)+'</b>'+section('Location',sym.location)+section('Sensation',sym.sensation)+section('Onset',sym.onset)+section('Duration',sym.duration)+section('Aggravation',sym.aggravation)+section('Amelioration',sym.amelioration)+section('Concomitants',sym.concomitants)+section('Intensity',sym.intensity)+section('Frequency',sym.frequency)+section('Characteristic',sym.characteristic)+'</div>').join('');
+if(detailed)body+='<h3>Homoeopathic Symptoms / होम्योपैथिक लक्षण</h3>'+(symptomPrint||'<p>No symptoms entered.</p>');
 w.document.write(`<html><head><title>Prescription ${esc(p.id)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}body{font:14px Arial,sans-serif;margin:24px;color:#172b29;line-height:1.45}
 header.clinic-head{width:100%;display:flex;align-items:center;justify-content:center;gap:26px;border-bottom:4px solid #155e55;padding:12px 10px 18px;margin:0 0 20px;background:#f3f8f7}
@@ -218,7 +223,7 @@ let p=patients.find(x=>x.id===id);if(!p)return;
 let msg='Hahnemann Homoeo Dawakhana\nDr. Abhinav Singh, B.H.M.S., PG\nPatient: '+(p.name||'')+'\nPatient ID: '+p.id+'\nPrescription: '+(p.medicine||'Please refer to the prescription shared separately')+'\nNext follow-up: '+(p.followup||'Not specified')+'\nClinic: Shop No. 3, Chauhan Market, Kotwali Road, Raebareli, Uttar Pradesh\nContact: 9450611825';
 window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
 }
-function editPatient(id){let p=patients.find(x=>x.id===id);openView('form');Object.keys(p).forEach(k=>{let el=document.getElementById(k);if(el)el.value=p[k]??''});document.getElementById('editId').value=p.id;pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML=p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:'';document.getElementById('reportPreview').textContent='Existing reports are retained; newly selected reports will be added.'}
+function editPatient(id){let p=patients.find(x=>x.id===id);if(!p)return;openView('form');Object.keys(p).forEach(k=>{let el=document.getElementById(k);if(el&&typeof p[k]!=='object')el.value=p[k]??''});document.getElementById('symptomList').innerHTML='';(p.symptoms||[]).forEach(sym=>addSymptom(sym));document.getElementById('editId').value=p.id;pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML=p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:'';document.getElementById('reportPreview').textContent='Existing reports are retained; newly selected reports will be added.'}
 async function deletePatient(id){if(!confirm('Permanently delete this record?'))return;let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=async()=>{document.getElementById('detail').classList.add('hidden');await refresh()}}
 function printPatient(id){let p=patients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to print.');return}let ks=['age','gender','phone','address','complaint','history','generals','past','investigations','assessment','medicine','followup'];w.document.write(`<html><body style="font:14px Arial;margin:28px"><h1>Hahnemann Homoeo Dawakhana</h1><h2>${esc(p.name)} (${esc(p.id)})</h2>${ks.map(k=>`<p><b>${esc(k)}</b><br>${esc(p[k]||'—').replace(/\n/g,'<br>')}</p>`).join('')}<script>onload=()=>print()<\/script></body></html>`);w.document.close()}
 document.getElementById('export').onclick=async()=>{let data={app:'HHOD encrypted backup',version:2,salt:await meta('salt'),check:await meta('check'),records:await allRaw()};let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hahnemann-encrypted-backup.json';a.click();URL.revokeObjectURL(a.href);document.getElementById('backupMsg').textContent='Encrypted backup downloaded.'};
