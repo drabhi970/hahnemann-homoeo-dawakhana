@@ -18,22 +18,22 @@
 <div id="app" class="hidden">
 <div class="notice">Records are encrypted on this device. Export encrypted backups regularly. Use a dedicated, screen-locked device. No patient data is uploaded to GitHub.</div>
 <div class="tabs"><button class="active" data-view="dashboard">Dashboard</button><button data-view="form">New patient</button><button data-view="records">Patient records</button><button data-view="appointments">Appointments</button><button data-view="backup">Backup</button></div>
-<section id="dashboard" class="view"><div class="card"><h2>Dashboard / डैशबोर्ड</h2><p>Total patients: <b id="count">0</b></p><button class="primary" onclick="openView('form')">+ New patient / नया मरीज</button></div><div class="card"><h2>Recent patients</h2><div id="recent"></div></div></section>
+<section id="dashboard" class="view"><div class="card"><h2>Dashboard / डैशबोर्ड</h2><p>Total patients: <b id="count">0</b></p><div class="grid"><div class="notice">Overdue follow-ups: <b id="overdueCount">0</b></div><div class="notice">Due today: <b id="todayCount">0</b></div><div class="notice">Next 7 days: <b id="weekCount">0</b></div></div><div class="row"><button class="primary" onclick="openView('form')">+ New patient / नया मरीज</button><button type="button" onclick="openView('appointments')">View follow-ups / फॉलो-अप देखें</button></div></div><div class="card"><h2>Recent patients</h2><div id="recent"></div></div></section>
 <section id="form" class="view hidden"><div class="card"><h2 id="formTitle">Patient registration / मरीज पंजीकरण</h2><form id="patientForm"><input id="editId" type="hidden">
 <div class="grid">
 <div><label>Patient name / मरीज का नाम *</label><input id="name" required></div><div><label>Age / उम्र</label><input id="age" type="number" min="0" max="125"></div>
 <div><label>Gender / लिंग</label><select id="gender"><option>Not specified</option><option>Male</option><option>Female</option><option>Other</option></select></div><div><label>Mobile / मोबाइल</label><input id="phone" type="tel"></div>
 <div class="full"><label>Address / पता</label><input id="address"></div><div class="full"><label>Chief complaint / मुख्य शिकायत</label><textarea id="complaint"></textarea></div>
 <div class="full"><label>Homoeopathic Symptoms / होम्योपैथिक लक्षण</label><label for="symptomVoiceLang">Voice language / बोलने की भाषा</label><select id="symptomVoiceLang"><option value="hi-IN">Hindi / हिन्दी</option><option value="en-IN">English (India)</option></select><div id="symptomList"></div><button type="button" class="primary" onclick="addSymptom()">+ Add Symptom / लक्षण जोड़ें</button><p class="muted">Tap 🎤 Speak beside a field and dictate one symptom at a time. / माइक्रोफोन दबाकर बोलें।</p></div>
-<div class="full"><label>Detailed case history / विस्तृत केस हिस्ट्री</label><textarea id="history" placeholder="Duration, location, sensation, modalities, associated symptoms..."></textarea></div>
-<div class="full"><label>Physical & mental generals / शारीरिक एवं मानसिक लक्षण</label><textarea id="generals" placeholder="Appetite, thirst, sleep, thermal preference, mood..."></textarea></div>
-<div class="full"><label>Past & family history / पुरानी एवं पारिवारिक हिस्ट्री</label><textarea id="past"></textarea></div><div class="full"><label>Investigations / जांच रिपोर्ट</label><textarea id="investigations"></textarea></div>
+<div class="full"><label>Detailed case history / विस्तृत केस हिस्ट्री</label><textarea id="history" placeholder="Duration, location, sensation, modalities, associated symptoms..."></textarea><button type="button" onclick="startSymptomVoice(this)">🎤 Speak / बोलें</button></div>
+<div class="full"><label>Physical Generals / शारीरिक सामान्य लक्षण</label><textarea id="physicalGenerals" placeholder="Appetite, thirst, perspiration, sleep, thermal preference..."></textarea><button type="button" onclick="startSymptomVoice(this)">🎤 Speak / बोलें</button></div><div class="full"><label>Mental Generals / मानसिक सामान्य लक्षण</label><textarea id="mentalGenerals" placeholder="Mood, fears, anxiety, memory, irritability..."></textarea><button type="button" onclick="startSymptomVoice(this)">🎤 Speak / बोलें</button></div><textarea id="generals" class="hidden"></textarea>
+<div class="full"><label>Past History / पूर्व रोग इतिहास</label><textarea id="pastHistory"></textarea><button type="button" onclick="startSymptomVoice(this)">🎤 Speak / बोलें</button></div><div class="full"><label>Family History / पारिवारिक इतिहास</label><textarea id="familyHistory"></textarea><button type="button" onclick="startSymptomVoice(this)">🎤 Speak / बोलें</button></div><textarea id="past" class="hidden"></textarea><div class="full"><label>Investigations / जांच रिपोर्ट</label><textarea id="investigations"></textarea></div>
 <div class="full"><label>Doctor's assessment / डॉक्टर की टिप्पणी</label><textarea id="assessment"></textarea></div><div><label>Prescription / दवा</label><textarea id="medicine"></textarea></div><div><label>Next follow-up / अगली तारीख</label><input id="followup" type="date"></div>
 <div class="full"><label>Patient photo / मरीज की फोटो (optional, max 2 MB)</label><input id="photoFile" type="file" accept="image/*"><div id="photoPreview"></div></div>
 <div class="full"><label>Medical reports / जांच रिपोर्ट (PDF or image, max 3 MB each)</label><input id="reportFiles" type="file" accept="application/pdf,image/*" multiple><div id="reportPreview" class="muted"></div></div></div>
 <div class="row"><button class="primary" type="submit">Save record / सेव करें</button><button type="button" onclick="resetForm()">Clear / साफ करें</button></div><p id="saveMsg" class="muted"></p></form></div></section>
 <section id="records" class="view hidden"><div class="card"><h2>Patient records / मरीज रिकॉर्ड</h2><input id="search" placeholder="Search name, ID or mobile..."><div id="list"></div></div><div id="detail" class="card hidden"></div></section>
-<section id="appointments" class="view hidden"><div class="card"><h2>Appointment Calendar / अपॉइंटमेंट</h2><p class="muted">Upcoming appointments are generated from each patient's Next follow-up date.</p><div class="row"><button id="enableReminders" type="button">Enable reminders / रिमाइंडर चालू करें</button><button type="button" onclick="renderAppointments()">Refresh</button></div><p id="reminderStatus" class="muted"></p><div id="appointmentList"></div></div></section>
+<section id="appointments" class="view hidden"><div class="card"><h2>Appointment Calendar / अपॉइंटमेंट</h2><p class="muted">Follow-ups are grouped by overdue, today and upcoming dates. WhatsApp reminders open a pre-filled message; you must review and send it yourself.</p><div class="row"><button id="enableReminders" type="button">Enable notifications / नोटिफिकेशन चालू करें</button><button type="button" onclick="renderAppointments()">Refresh</button></div><p id="reminderStatus" class="muted"></p><div id="appointmentList"></div></div></section>
 <section id="backup" class="view hidden"><div class="card"><h2>Encrypted backup / सुरक्षित बैकअप</h2><p class="muted">Backup contents are encrypted using your Doctor PIN.</p><div class="row"><button class="primary" id="export">Download encrypted backup</button><label for="restore" style="padding:11px;background:#e3eeeb;border-radius:9px">Restore backup</label><input id="restore" type="file" accept=".json,application/json" class="hidden"></div><p id="backupMsg" class="muted"></p><hr><h3>V10 Cloud Sync</h3>
 <button type="button" id="toggleCloudAuth">Connect / Manage cloud account</button>
 <section id="cloudAuth" class="card hidden">
@@ -46,7 +46,7 @@
 <div class="notice">Use only your own doctor account. Never share your password or secret API key. Cloud sync requires internet.</div>
 </section>
 <p id="syncStatus" class="muted">Unlock with your mandatory Doctor PIN first. Connect your cloud account here only when you want cloud sync.</p><div class="row"><button id="syncPush" class="primary" disabled>Upload encrypted records</button><button id="syncPull" disabled>Download cloud records</button></div><p class="muted">Manual sync only in this test build. Download merges by Patient ID and may replace a matching local record. Always keep your encrypted backup.</p><hr><button class="danger" id="lock">Lock app</button></div></section>
-</div><p class="muted" style="text-align:center">Version 10.0 · Appointments + follow-up reminders + encrypted cloud auto-sync</p></main>
+</div><p class="muted" style="text-align:center">Version 11.0 · Follow-up dashboard + WhatsApp reminders + PIN-protected encrypted records</p></main>
 <script>
 const DB='hhod_secure_v2',STORE='records',META='meta';let db,key,patients=[];
 // Public client configuration. Publishable keys are intended for browser use; RLS is mandatory.
@@ -85,19 +85,29 @@ await refresh();checkFollowupReminders();document.getElementById('login').classL
 }catch(e){document.getElementById('loginMsg').textContent='Incorrect PIN or encrypted data could not be opened.'}}
 document.getElementById('unlock').onclick=login;
 (async()=>{try{db=await openDB();if(await meta('salt')){document.getElementById('loginTitle').textContent='Doctor Login';document.getElementById('loginHelp').textContent='Enter your Doctor PIN to open your encrypted records.';document.getElementById('confirmBox').classList.add('hidden');document.getElementById('unlock').textContent='Unlock records'}await refreshCloudUser();}catch(e){console.error('App startup failed:',e);document.getElementById('loginMsg').textContent='App startup error: '+(e.message||'Please reload the page.');}})();
-function openView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='records')renderList();if(id==='appointments')renderAppointments()}
+function openView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='form'&&!document.getElementById('editId').value)document.getElementById('followup').value=datePlusDays(new Date().toISOString().slice(0,10),7);if(id==='records')renderList();if(id==='appointments')renderAppointments()}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openView(b.dataset.view));
+function localDateString(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
+function followupGroups(){
+ const today=new Date();today.setHours(0,0,0,0);const todayKey=localDateString(today),week=new Date(today);week.setDate(week.getDate()+7);
+ const rows=patients.filter(p=>p.followup).map(p=>({p,date:new Date(p.followup+'T00:00:00')})).filter(x=>!isNaN(x.date));
+ return {overdue:rows.filter(x=>x.date<today).sort((a,b)=>b.date-a.date),today:rows.filter(x=>localDateString(x.date)===todayKey),upcoming:rows.filter(x=>x.date>today&&x.date<=week).sort((a,b)=>a.date-b.date),later:rows.filter(x=>x.date>week).sort((a,b)=>a.date-b.date)};
+}
 function renderAppointments(){
- const host=document.getElementById('appointmentList');if(!host)return;
- const today=new Date();today.setHours(0,0,0,0);
- const rows=patients.filter(p=>p.followup).map(p=>({p,date:new Date(p.followup+'T00:00:00')})).filter(x=>!isNaN(x.date)&&x.date>=today).sort((a,b)=>a.date-b.date);
- host.innerHTML=rows.map(x=>`<div class="item"><div><strong>${esc(x.p.name)}</strong><span class="muted">${esc(x.p.followup)} · ${esc(x.p.phone||'')}</span></div><button onclick="showDetail('${x.p.id}')">Open</button></div>`).join('')||'<p>No upcoming appointments.</p>';
+ const host=document.getElementById('appointmentList');if(!host)return;const g=followupGroups();
+ const card=(x)=>`<div class="item"><div><strong>${esc(x.p.name)}</strong><span class="muted">${esc(x.p.followup)} · ${esc(x.p.phone||'No mobile number')} · ${esc(x.p.id)}</span></div><div class="row"><button onclick="showDetail('${x.p.id}')">Open</button><button class="primary" onclick="sendFollowupReminder('${x.p.id}')">WhatsApp reminder</button></div></div>`;
+ const group=(title,rows,empty)=>`<h3>${title} (${rows.length})</h3>${rows.map(card).join('')||`<p class="muted">${empty}</p>`}`;
+ host.innerHTML=group('Overdue / तारीख निकल गई',g.overdue,'No overdue follow-ups.')+group('Due today / आज',g.today,'No follow-ups due today.')+group('Next 7 days / अगले 7 दिन',g.upcoming,'No follow-ups in the next 7 days.')+group('Later / बाद में',g.later,'No later appointments.');
+}
+function sendFollowupReminder(id){
+ const p=patients.find(x=>x.id===id);if(!p)return;let phone=String(p.phone||'').replace(/\D/g,'');if(phone.length===10)phone='91'+phone;
+ const msg='Namaste '+(p.name||'')+', this is a follow-up reminder from Hahnemann Homoeo Dawakhana. Your follow-up date is '+(p.followup||'')+'. Please contact the clinic if you need to reschedule. Dr. Abhinav Singh, B.H.M.S., PG. Contact: 9450611825.';
+ const url='https://wa.me/'+(phone.length>=11?phone:'')+'?text='+encodeURIComponent(msg);window.open(url,'_blank','noopener');
 }
 async function checkFollowupReminders(){
  if(!('Notification' in window)||Notification.permission!=='granted')return;
- const today=new Date().toISOString().slice(0,10);
- const due=patients.filter(p=>p.followup===today);
- if(due.length) new Notification('Hahnemann Homoeo Dawakhana',{body:due.length+' patient follow-up(s) due today. Open Appointments.'});
+ const g=followupGroups(),total=g.overdue.length+g.today.length;
+ if(total) new Notification('Hahnemann Homoeo Dawakhana',{body:`${g.overdue.length} overdue and ${g.today.length} follow-up(s) due today. Open Appointments.`});
 }
 document.getElementById('enableReminders').onclick=async()=>{
  if(!('Notification' in window)){document.getElementById('reminderStatus').textContent='Notifications are not supported in this browser.';return;}
@@ -112,13 +122,17 @@ function readAttachment(file,maxBytes){return new Promise((resolve,reject)=>{if(
 document.getElementById('photoFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{pendingPhoto=await readAttachment(f,2*1024*1024);document.getElementById('photoPreview').innerHTML=`<img class="photo" src="${pendingPhoto.data}" alt="Photo preview">`;}catch{alert('Photo must be 2 MB or smaller.');e.target.value='';}};
 document.getElementById('reportFiles').onchange=async e=>{try{for(const f of e.target.files)pendingReports.push(await readAttachment(f,3*1024*1024));document.getElementById('reportPreview').textContent=pendingReports.map(x=>x.name).join(', ');}catch{alert('Each report must be 3 MB or smaller.');e.target.value='';}};
 
+function datePlusDays(dateValue,days=7){const d=dateValue?new Date(dateValue+'T12:00:00'):new Date();d.setDate(d.getDate()+days);const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
+
 document.getElementById('patientForm').onsubmit=async e=>{
 e.preventDefault();
 const msg=document.getElementById('saveMsg');
 msg.textContent='Saving encrypted record...';
 try{
  const old=patients.find(p=>p.id===val('editId'));
- const p={id:old?.id||nextId(),name:val('name'),age:val('age'),gender:val('gender'),phone:val('phone'),address:val('address'),complaint:val('complaint'),symptoms:collectSymptoms(),history:val('history'),generals:val('generals'),past:val('past'),investigations:val('investigations'),assessment:val('assessment'),medicine:val('medicine'),followup:val('followup'),photo:pendingPhoto||old?.photo||null,reports:[...(old?.reports||[]),...pendingReports],visits:old?.visits||[],createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};
+ const physical=val('physicalGenerals'),mental=val('mentalGenerals'),pastHx=val('pastHistory'),familyHx=val('familyHistory');
+ const visitDate=new Date().toISOString().slice(0,10);
+ const p={id:old?.id||nextId(),name:val('name'),age:val('age'),gender:val('gender'),phone:val('phone'),address:val('address'),complaint:val('complaint'),symptoms:collectSymptoms(),history:val('history'),generals:[physical,mental].filter(Boolean).join('\n\n'),physicalGenerals:physical,mentalGenerals:mental,past:[pastHx,familyHx].filter(Boolean).join('\n\n'),pastHistory:pastHx,familyHistory:familyHx,investigations:val('investigations'),assessment:val('assessment'),medicine:val('medicine'),followup:val('followup')||(old?.followup||datePlusDays(visitDate,7)),photo:pendingPhoto||old?.photo||null,reports:[...(old?.reports||[]),...pendingReports],visits:old?.visits||[],createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};
  await putRaw(await encrypt(p));
  await refresh();
  resetForm();
@@ -131,7 +145,7 @@ try{
  alert('Patient record could not be saved. '+(err?.message||'Please try a smaller attachment.'));
 }
 };
-function resetForm(){document.getElementById('patientForm').reset();document.getElementById('editId').value='';pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML='';document.getElementById('reportPreview').textContent='';document.getElementById('symptomList').innerHTML='';}
+function resetForm(){document.getElementById('patientForm').reset();document.getElementById('followup').value=datePlusDays(new Date().toISOString().slice(0,10),7);document.getElementById('editId').value='';pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML='';document.getElementById('reportPreview').textContent='';document.getElementById('symptomList').innerHTML='';}
 function startSymptomVoice(button){
  const field=button.previousElementSibling;
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -179,24 +193,27 @@ function collectSymptoms(){
  }));
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){document.getElementById('count').textContent=patients.length;renderAppointments();document.getElementById('recent').innerHTML=patients.slice(0,5).map(p=>`<div class="item"><div><strong>${esc(p.name)}</strong><span class="muted">${esc(p.id)}</span></div><button onclick="showDetail('${p.id}')">Open</button></div>`).join('')||'No patients yet.';renderList()}
+function render(){document.getElementById('count').textContent=patients.length;const fg=followupGroups();document.getElementById('overdueCount').textContent=fg.overdue.length;document.getElementById('todayCount').textContent=fg.today.length;document.getElementById('weekCount').textContent=fg.upcoming.length;renderAppointments();document.getElementById('recent').innerHTML=patients.slice(0,5).map(p=>`<div class="item"><div><strong>${esc(p.name)}</strong><span class="muted">${esc(p.id)}</span></div><button onclick="showDetail('${p.id}')">Open</button></div>`).join('')||'No patients yet.';renderList()}
 function renderList(){let q=(document.getElementById('search').value||'').toLowerCase();document.getElementById('list').innerHTML=patients.filter(p=>[p.name,p.id,p.phone].some(x=>(x||'').toLowerCase().includes(q))).map(p=>`<div class="item"><div><strong>${esc(p.name)}</strong><span class="muted">${esc(p.id)} · ${esc(p.phone||'')}</span></div><button onclick="showDetail('${p.id}')">View</button></div>`).join('')||'No matching records.'}
 document.getElementById('search').oninput=renderList;
 function showDetail(id){
 let p=patients.find(x=>x.id===id);if(!p)return;
-let keys=['age','gender','phone','address','complaint','history','generals','past','investigations','assessment','medicine','followup'];
+let keys=['age','gender','phone','address','complaint','history','investigations','assessment','medicine','followup'];
 let d=document.getElementById('detail');d.classList.remove('hidden');
 d.innerHTML=`<h2>${esc(p.name)} <span class="pill">${esc(p.id)}</span></h2>
 ${p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:''}
 ${keys.map(k=>`<p><b>${esc(k)}</b><br>${esc(p[k]||'—').replace(/\n/g,'<br>')}</p>`).join('')}
+<p><b>Physical Generals</b><br>${esc(p.physicalGenerals||p.generals||'—').replace(/\n/g,'<br>')}</p><p><b>Mental Generals</b><br>${esc(p.mentalGenerals||'—').replace(/\n/g,'<br>')}</p><p><b>Past History</b><br>${esc(p.pastHistory||p.past||'—').replace(/\n/g,'<br>')}</p><p><b>Family History</b><br>${esc(p.familyHistory||'—').replace(/\n/g,'<br>')}</p>
 <h3>Homoeopathic Symptoms / होम्योपैथिक लक्षण</h3>
 ${(p.symptoms||[]).map((s,i)=>'<div class="visit"><b>Symptom '+(i+1)+'</b><p>Location: '+esc(s.location)+'</p><p>Sensation: '+esc(s.sensation)+'</p><p>Onset: '+esc(s.onset)+'</p><p>Duration: '+esc(s.duration)+'</p><p>Aggravation: '+esc(s.aggravation)+'</p><p>Amelioration: '+esc(s.amelioration)+'</p><p>Concomitants: '+esc(s.concomitants)+'</p><p>Intensity: '+esc(s.intensity)+'</p><p>Frequency: '+esc(s.frequency)+'</p><p>Characteristic: '+esc(s.characteristic)+'</p></div>').join('')||'<p>No symptoms entered.</p>'}
 <h3>Medical reports</h3>${(p.reports||[]).map((r,i)=>`<div class="report"><span>${esc(r.name)}</span><button onclick="openReport('${p.id}',${i})">Open</button></div>`).join('')||'<p class="muted">No reports attached.</p>'}
 <h3>Visit history</h3>${(p.visits||[]).map(v=>`<div class="visit"><b>${esc(v.date)}</b><p>${esc(v.notes)}</p><p><b>Prescription:</b> ${esc(v.medicine||'—')}</p><p><b>Next follow-up:</b> ${esc(v.followup||'—')}</p></div>`).join('')||'<p class="muted">No visits recorded yet.</p>'}
-<h3>Add follow-up visit</h3><label>Visit date</label><input id="visitDate" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Progress / observations</label><textarea id="visitNotes"></textarea><label>Prescription for this visit</label><textarea id="visitMedicine"></textarea><label>Next follow-up</label><input id="visitFollow" type="date">
+<h3>Add follow-up visit</h3><label>Visit date</label><input id="visitDate" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Progress / observations</label><textarea id="visitNotes"></textarea><label>Prescription for this visit</label><textarea id="visitMedicine"></textarea><label>Next follow-up (default: 7 days after visit) / अगली तारीख</label><input id="visitFollow" type="date" value="${datePlusDays(new Date().toISOString().slice(0,10),7)}">
 <div class="actions"><button class="primary" onclick="addVisit('${p.id}')">Save visit</button><button onclick="editPatient('${p.id}')">Edit patient</button><button onclick="printRx('${p.id}','simple')">Simple prescription PDF</button><button onclick="printRx('${p.id}','detailed')">Detailed prescription PDF</button><button onclick="shareRxWhatsApp(this.dataset.pid)" data-pid="${p.id}">Share on WhatsApp</button><button class="danger" onclick="deletePatient('${p.id}')">Delete</button></div>`;
 }
-async function addVisit(id){let p=patients.find(x=>x.id===id);p.visits=p.visits||[];let next=document.getElementById('visitFollow').value;p.visits.push({date:document.getElementById('visitDate').value,notes:document.getElementById('visitNotes').value,medicine:document.getElementById('visitMedicine').value,followup:next});p.followup=next;p.updatedAt=Date.now();await putRaw(await encrypt(p));await refresh();showDetail(id);}
+function updateVisitFollowDefault(){const d=document.getElementById('visitDate')?.value;if(d)document.getElementById('visitFollow').value=datePlusDays(d,7);}
+document.addEventListener('change',e=>{if(e.target?.id==='visitDate')updateVisitFollowDefault();});
+async function addVisit(id){let p=patients.find(x=>x.id===id);p.visits=p.visits||[];let next=document.getElementById('visitFollow').value||datePlusDays(document.getElementById('visitDate').value,7);p.visits.push({date:document.getElementById('visitDate').value,notes:document.getElementById('visitNotes').value,medicine:document.getElementById('visitMedicine').value,followup:next});p.followup=next;p.updatedAt=Date.now();await putRaw(await encrypt(p));await refresh();showDetail(id);}
 function openReport(id,i){let r=patients.find(p=>p.id===id).reports[i],w=window.open();if(!w){alert('Allow pop-ups to open reports.');return;}w.document.write(`<title>${esc(r.name)}</title><iframe style="border:0;width:100%;height:100vh" src="${r.data}"></iframe>`);}
 function printRx(id,kind){
 let p=patients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to create prescription PDF.');return;}
@@ -245,7 +262,7 @@ let p=patients.find(x=>x.id===id);if(!p)return;
 let msg='Hahnemann Homoeo Dawakhana\nDr. Abhinav Singh, B.H.M.S., PG\nPatient: '+(p.name||'')+'\nPatient ID: '+p.id+'\nPrescription: '+(p.medicine||'Please refer to the prescription shared separately')+'\nNext follow-up: '+(p.followup||'Not specified')+'\nClinic: Shop No. 3, Chauhan Market, Kotwali Road, Raebareli, Uttar Pradesh\nContact: 9450611825';
 window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
 }
-function editPatient(id){let p=patients.find(x=>x.id===id);if(!p)return;openView('form');Object.keys(p).forEach(k=>{let el=document.getElementById(k);if(el&&typeof p[k]!=='object')el.value=p[k]??''});document.getElementById('symptomList').innerHTML='';(p.symptoms||[]).forEach(sym=>addSymptom(sym));document.getElementById('editId').value=p.id;pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML=p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:'';document.getElementById('reportPreview').textContent='Existing reports are retained; newly selected reports will be added.'}
+function editPatient(id){let p=patients.find(x=>x.id===id);if(!p)return;openView('form');Object.keys(p).forEach(k=>{let el=document.getElementById(k);if(el&&typeof p[k]!=='object')el.value=p[k]??''});document.getElementById('physicalGenerals').value=p.physicalGenerals||p.generals||'';document.getElementById('mentalGenerals').value=p.mentalGenerals||'';document.getElementById('pastHistory').value=p.pastHistory||p.past||'';document.getElementById('familyHistory').value=p.familyHistory||'';document.getElementById('symptomList').innerHTML='';(p.symptoms||[]).forEach(sym=>addSymptom(sym));document.getElementById('editId').value=p.id;pendingPhoto=null;pendingReports=[];document.getElementById('photoPreview').innerHTML=p.photo?`<img class="photo" src="${p.photo.data}" alt="Patient photo">`:'';document.getElementById('reportPreview').textContent='Existing reports are retained; newly selected reports will be added.'}
 async function deletePatient(id){if(!confirm('Permanently delete this record?'))return;let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=async()=>{document.getElementById('detail').classList.add('hidden');await refresh()}}
 function printPatient(id){let p=patients.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Allow pop-ups to print.');return}let ks=['age','gender','phone','address','complaint','history','generals','past','investigations','assessment','medicine','followup'];w.document.write(`<html><body style="font:14px Arial;margin:28px"><h1>Hahnemann Homoeo Dawakhana</h1><h2>${esc(p.name)} (${esc(p.id)})</h2>${ks.map(k=>`<p><b>${esc(k)}</b><br>${esc(p[k]||'—').replace(/\n/g,'<br>')}</p>`).join('')}<script>onload=()=>print()<\/script></body></html>`);w.document.close()}
 document.getElementById('export').onclick=async()=>{let data={app:'HHOD encrypted backup',version:2,salt:await meta('salt'),check:await meta('check'),records:await allRaw()};let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hahnemann-encrypted-backup.json';a.click();URL.revokeObjectURL(a.href);document.getElementById('backupMsg').textContent='Encrypted backup downloaded.'};
