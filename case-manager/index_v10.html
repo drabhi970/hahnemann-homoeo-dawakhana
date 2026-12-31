@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#155e55"><link rel="manifest" href="manifest.webmanifest">
-<title>Hahnemann Homoeo Dawakhana – Patient Manager V10</title>
+<title>Hahnemann Homoeo Dawakhana – Patient Manager V11 Backup Restore Fix</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f7f6;color:#18312d;font:15px system-ui}header{background:#155e55;color:white;padding:16px}h1{font-size:19px;margin:0}main{max-width:850px;margin:auto;padding:14px}.card{background:white;border:1px solid #dce8e5;border-radius:13px;padding:15px;margin:12px 0}h2{font-size:18px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tabs button,button{border:0;border-radius:9px;padding:11px 14px;background:#e3eeeb;color:#164d45;font-weight:650}.tabs button.active,.primary{background:#155e55;color:white}.danger{background:#fee8e5;color:#9a2c22}input,select,textarea{width:100%;padding:11px;border:1px solid #cbdad6;border-radius:8px;font:inherit;margin:4px 0 12px}textarea{min-height:72px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{grid-column:1/-1}.muted{font-size:12px;color:#657773}.notice{background:#fff6dc;border:1px solid #ead99d;border-radius:9px;padding:11px;font-size:12px}.hidden{display:none!important}.item{padding:11px;border:1px solid #e0eae7;border-radius:9px;margin:8px 0;display:flex;justify-content:space-between;gap:8px}.item strong{display:block}.pill{font-size:11px;background:#e8f3f0;padding:3px 7px;border-radius:20px}@media(max-width:560px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
  .photo{width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #cbdad6}.visit{border-left:3px solid #155e55;padding:8px 12px;margin:10px 0;background:#f7faf9}.report{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #edf2f0}
@@ -13,7 +13,12 @@
 <section id="login" class="card"><h2 id="loginTitle">Set Doctor PIN</h2><p id="loginHelp" class="muted">Create a PIN of at least 8 characters. Your records will be encrypted on this device.</p>
 <label>Doctor PIN</label><input id="pin" type="password" autocomplete="current-password" placeholder="At least 8 characters">
 <div id="confirmBox"><label>Confirm PIN</label><input id="pinConfirm" type="password" placeholder="Re-enter PIN"></div>
-<button id="unlock" class="primary">Set PIN and secure records</button><p id="loginMsg" class="muted"></p>
+<button id="unlock" class="primary">Set PIN and secure records</button>
+<hr><h3>Restore encrypted backup / बैकअप वापस लाएँ</h3>
+<p class="muted">Use this only if you are restoring your previous encrypted backup on a fresh installation. After restore, unlock with the original Doctor PIN used when the backup was created.</p>
+<label for="loginRestore" style="display:inline-block;padding:11px;background:#e3eeeb;border-radius:9px;font-weight:650">Choose encrypted backup file</label>
+<input id="loginRestore" type="file" accept=".json,application/json" class="hidden">
+<p id="loginRestoreMsg" class="muted"></p><p id="loginMsg" class="muted"></p>
 <div class="notice">Keep your PIN safe. If it is forgotten, encrypted records cannot be recovered. This is an initial security upgrade, not a certified medical-record platform.</div></section>
 <div id="app" class="hidden">
 <div class="notice">Records are encrypted on this device. Export encrypted backups regularly. Use a dedicated, screen-locked device. No patient data is uploaded to GitHub.</div>
@@ -75,15 +80,39 @@ function meta(k){return new Promise((ok,no)=>{let r=db.transaction(META).objectS
 function setMeta(k,value){return new Promise((ok,no)=>{let t=db.transaction(META,'readwrite');t.objectStore(META).put({key:k,value});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 function allRaw(){return new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 function putRaw(p){return new Promise((ok,no)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(p);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function restoreBackupAtomically(data){return new Promise((ok,no)=>{let t=db.transaction([STORE,META],'readwrite');let rs=t.objectStore(STORE),ms=t.objectStore(META);ms.put({key:'salt',value:data.salt});ms.put({key:'check',value:data.check});for(const r of data.records)rs.put(r);t.oncomplete=()=>ok();t.onerror=()=>no(t.error||new Error('Restore transaction failed'));t.onabort=()=>no(t.error||new Error('Restore transaction aborted'))})}
 function derive(pin,salt){return crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']).then(k=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']))}
 async function encrypt(p){let iv=crypto.getRandomValues(new Uint8Array(12));let data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(p)));return{id:p.id,iv:b64(iv),data:b64(data),encrypted:true}}
 async function decrypt(p){let plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(p.iv)},key,un64(p.data));return JSON.parse(td.decode(plain))}
 async function refresh(){patients=await Promise.all((await allRaw()).map(decrypt));patients.sort((a,b)=>b.updatedAt-a.updatedAt);render()}
-async function login(){let pin=document.getElementById('pin').value;if(cloudUser)await loadRemoteCryptoIfNeeded();let salt=await meta('salt'), check=await meta('check');if(pin.length<8){document.getElementById('loginMsg').textContent='PIN must contain at least 8 characters.';return}
+async function login(){let pin=document.getElementById('pin').value;let salt=await meta('salt'), check=await meta('check');if(pin.length<8){document.getElementById('loginMsg').textContent='PIN must contain at least 8 characters.';return}
 try{if(!salt){if(pin!==document.getElementById('pinConfirm').value){document.getElementById('loginMsg').textContent='PINs do not match.';return}salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(pin,salt);let iv=new Uint8Array(12),test=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode('HHOD PIN check'));await setMeta('salt',b64(salt));await setMeta('check',b64(test));}else{key=await derive(pin,un64(salt));await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(12)},key,un64(check))}
 await refresh();checkFollowupReminders();document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');await refreshCloudUser();if(cloudUser){try{await publishCryptoConfig();document.getElementById('syncStatus').textContent='Cloud account ready. Use Upload encrypted records for the first Windows migration.';}catch(e){document.getElementById('syncStatus').textContent='Cloud crypto setup: '+e.message;}}
 }catch(e){document.getElementById('loginMsg').textContent='Incorrect PIN or encrypted data could not be opened.'}}
 document.getElementById('unlock').onclick=login;
+document.getElementById('loginRestore').onchange=async e=>{
+ const file=e.target.files&&e.target.files[0],msg=document.getElementById('loginRestoreMsg');
+ if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.app!=='HHOD encrypted backup'||data.version!==2||typeof data.salt!=='string'||typeof data.check!=='string'||!data.salt||!data.check||!Array.isArray(data.records))throw Error('Backup format is not supported.');
+  const saltBytes=un64(data.salt),checkBytes=un64(data.check);
+  if(saltBytes.length!==16||checkBytes.length<16)throw Error('Backup encryption details are incomplete.');
+  for(const r of data.records){if(!r||typeof r.id!=='string'||r.encrypted!==true||typeof r.iv!=='string'||typeof r.data!=='string'||un64(r.iv).length!==12||un64(r.data).length<16)throw Error('A backup record is invalid.');}
+  const existing=await allRaw(),localSalt=await meta('salt'),localCheck=await meta('check');
+  if(existing.length)throw Error('This device already contains patient records. Restore stopped to protect them. Do not clear app data.');
+  if((localSalt||localCheck)&&!confirm('This device has PIN settings but no patient records. Replace only these empty-device PIN settings with the backup encryption settings? Your previous records in the backup will be restored.'))return;
+  if(!confirm('Restore '+data.records.length+' encrypted record(s)? Existing patient records will not be overwritten. You must use the ORIGINAL Doctor PIN from the backup. Continue?'))return;
+  await restoreBackupAtomically(data);
+  document.getElementById('loginTitle').textContent='Doctor Login';
+  document.getElementById('loginHelp').textContent='Backup restored. Enter the ORIGINAL Doctor PIN that was used when this backup was created.';
+  document.getElementById('confirmBox').classList.add('hidden');
+  document.getElementById('unlock').textContent='Unlock restored records';
+  document.getElementById('pin').value='';
+  msg.textContent='Encrypted backup restored successfully. Now enter your original Doctor PIN. Do not connect cloud sync until you confirm that all patient records are visible.';
+ }catch(err){msg.textContent='Restore failed: '+(err.message||'Invalid backup file. No records were intentionally overwritten.');}
+ finally{e.target.value='';}
+};
 (async()=>{try{db=await openDB();if(await meta('salt')){document.getElementById('loginTitle').textContent='Doctor Login';document.getElementById('loginHelp').textContent='Enter your Doctor PIN to open your encrypted records.';document.getElementById('confirmBox').classList.add('hidden');document.getElementById('unlock').textContent='Unlock records'}await refreshCloudUser();}catch(e){console.error('App startup failed:',e);document.getElementById('loginMsg').textContent='App startup error: '+(e.message||'Please reload the page.');}})();
 function openView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='form'&&!document.getElementById('editId').value)document.getElementById('followup').value=datePlusDays(new Date().toISOString().slice(0,10),7);if(id==='records')renderList();if(id==='appointments')renderAppointments()}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openView(b.dataset.view));
