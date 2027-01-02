@@ -255,6 +255,11 @@ function buildPrescriptionPdf(p,kind='simple'){
  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}), W=210, H=297;
  const teal=[21,94,85], ink=[35,48,45], pale=[248,238,214], muted=[95,105,101];
  const clean=v=>String(v??'').trim()||'—';
+ // Prefer the latest saved visit prescription when the main patient-form medicine field is empty.
+ const visits=Array.isArray(p.visits)?p.visits:[];
+ const latestVisit=[...visits].reverse().find(v=>String(v?.medicine??'').trim());
+ const prescriptionText=String(p.medicine??'').trim() || String(latestVisit?.medicine??'').trim() || String(p.prescription??'').trim() || String(p.rx??'').trim();
+ const prescriptionDate=latestVisit?.date || p.updatedAt && new Date(p.updatedAt).toLocaleDateString('en-IN') || new Date().toLocaleDateString('en-IN');
  const wrap=(v,w,size=9)=>{doc.setFontSize(size);return doc.splitTextToSize(clean(v),w)};
  const line=(label,value,x,y,w,size=8.5)=>{doc.setFont('helvetica','bold');doc.setFontSize(size);doc.setTextColor(...teal);doc.text(label,x,y);doc.setFont('helvetica','normal');doc.setTextColor(...ink);const a=wrap(value,w,size);doc.text(a,x,y+4.2);return y+4.2+a.length*(size*.42)+2};
  // Letterhead inspired by the clinic's printed prescription pad.
@@ -298,7 +303,9 @@ function buildPrescriptionPdf(p,kind='simple'){
  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...teal);doc.text('PRESCRIPTION',x+13,ry);ry+=8;
  doc.setDrawColor(190,190,190);doc.line(x,ry-4,198,ry-4);
  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...ink);
- const meds=wrap(p.medicine,115,10);doc.text(meds,x,ry);ry+=Math.max(10,meds.length*5+5);
+ const meds=wrap(prescriptionText,115,10);doc.text(meds,x,ry);ry+=Math.max(10,meds.length*5+5);
+ if(clean(prescriptionText)==='—'){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(...muted);doc.text('No medicine/prescription entered for this patient visit.',x,ry);ry+=7;}
+ doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);doc.text('Prescription date: '+prescriptionDate,x,ry);ry+=5;
  if(clean(p.assessment)!=='—'&&kind!=='detailed'){ry=line("Doctor's Note:",p.assessment,x,ry+3,rw,8.5)}
  if((p.symptoms||[]).length&&kind==='detailed'&&ry<218){ry+=4;doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...teal);doc.text('Homoeopathic Symptoms:',x,ry);ry+=5;doc.setFont('helvetica','normal');doc.setTextColor(...ink);for(let i=0;i<p.symptoms.length&&ry<225;i++){let sm=p.symptoms[i];let txt=['Location','Sensation','Onset','Duration','Aggravation','Amelioration','Concomitants','Intensity','Frequency','Characteristic'].map(k=>sm[k.toLowerCase()]?k+': '+sm[k.toLowerCase()]:'').filter(Boolean).join(' | ');if(txt){let a=doc.splitTextToSize((i+1)+'. '+txt,116);doc.text(a,x,ry);ry+=a.length*4}}}
  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...teal);doc.text('Next Follow-up:',12,261);doc.setFont('helvetica','normal');doc.setTextColor(...ink);doc.text(clean(p.followup),42,261);
