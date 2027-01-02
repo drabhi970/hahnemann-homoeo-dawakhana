@@ -316,21 +316,33 @@ function buildPrescriptionPdf(p,kind='simple'){
  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);doc.text('HAHNEMANN HOMOEO DAWAKHANA | Shop No. 3, Chauhan Market, Kotwali Road, Raebareli | 9450611825',105,290,{align:'center'});
  return doc;
 }
+function sendPdfToAndroid(doc,filename,shareText){
+ const uri=doc.output('datauristring');const base64=uri.substring(uri.indexOf(',')+1);
+ if(shareText&&window.AndroidPdf&&typeof AndroidPdf.sharePdf==='function'){
+  AndroidPdf.sharePdf(base64,filename,shareText);return true;
+ }
+ if(window.AndroidPdf&&typeof AndroidPdf.savePdf==='function'){
+  AndroidPdf.savePdf(base64,filename);return true;
+ }
+ return false;
+}
 function printRx(id,kind='simple'){
  const p=patients.find(x=>x.id===id);if(!p)return;
- try{const doc=buildPrescriptionPdf(p,kind);doc.save('Prescription_'+p.id+'.pdf');}catch(e){alert(e.message||'Unable to create PDF.');}
+ try{const doc=buildPrescriptionPdf(p,kind);const filename='Prescription_'+p.id+'_'+kind+'.pdf';if(!sendPdfToAndroid(doc,filename,''))doc.save(filename);}
+ catch(e){alert(e.message||'Unable to create PDF.');}
 }
 async function shareRxWhatsApp(id){
  const p=patients.find(x=>x.id===id);if(!p)return;
- const msg='Prescription for '+(p.name||'Patient')+' ('+p.id+') from Hahnemann Homoeo Dawakhana, Dr. Abhinav Singh. Please find the prescription PDF attached.';
+ const msg='Prescription for '+(p.name||'Patient')+' ('+p.id+') from Hahnemann Homoeo Dawakhana, Dr. Abhinav Singh.';
  try{
-  const doc=buildPrescriptionPdf(p,'simple');const blob=doc.output('blob');const file=new File([blob],'Prescription_'+p.id+'.pdf',{type:'application/pdf'});
+  const doc=buildPrescriptionPdf(p,'simple');const filename='Prescription_'+p.id+'.pdf';
+  if(sendPdfToAndroid(doc,filename,msg))return;
+  const blob=doc.output('blob');const file=new File([blob],filename,{type:'application/pdf'});
   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
    await navigator.share({files:[file],title:'Prescription - '+p.name,text:msg});return;
   }
-  // Browsers without file-sharing support must download first; WhatsApp links cannot attach local files.
-  doc.save('Prescription_'+p.id+'.pdf');
-  alert('Prescription PDF downloaded. WhatsApp will open next. In WhatsApp, attach the downloaded Prescription_'+p.id+'.pdf as a Document.');
+  doc.save(filename);
+  alert('Prescription PDF downloaded. Attach it in WhatsApp as a Document.');
   window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
  }catch(e){if(e&&e.name==='AbortError')return;alert('PDF sharing could not be completed: '+(e.message||e));}
 }
